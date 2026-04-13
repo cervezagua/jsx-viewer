@@ -1,0 +1,54 @@
+{
+  "name": "jsx-viewer",
+  "version": "1.0.0",
+  "description": "Lightweight .jsx file viewer for Windows with syntax highlighting and live rendering",
+  "author": "JSX Viewer",
+  "main": "main.js",
+  "bin": {
+    "jsx-view": "./jsx-view.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "view": "node jsx-view.js"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jsxviewer.app",
+    "productName": "JSX Viewer",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "jsx",
+        "name": "JSX File",
+        "description": "JSX Source File",
+        "role": "Viewer"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "viewer.html",
+      "vendor/**/*",
+      "assets/**/*"
+    ]
+  },
+  "keywords": [
+    "jsx",
+    "viewer",
+    "syntax-highlighting",
+    "react"
+  ],
+  "license": "MIT"
+}
