@@ -62,19 +62,52 @@ try {
 
 // Inject content into viewer HTML
 const filename = path.basename(filePath);
+// Escape '<' so a literal </script> in the file can't end the injected tag
 const injection = '<script>window.__JSX_CONTENT = ' +
-  JSON.stringify({ filename, content: fileContent }) +
+  JSON.stringify({ filename, content: fileContent }).replace(/</g, '\\u003c') +
   ';</script>';
 
-viewerHtml = viewerHtml.replace('<!-- INJECTED_CONTENT -->', injection);
+// Function replacer so '$&', "$'" etc. in the file aren't treated as patterns
+viewerHtml = viewerHtml.replace('<!-- INJECTED_CONTENT -->', function() { return injection; });
+
+// Scripts viewer.html loads for Render mode
+const VENDOR_FILES = {
+  '/vendor/react.bundle.js': path.join(__dirname, 'vendor', 'react.bundle.js'),
+  '/vendor/babel.min.js': path.join(__dirname, 'vendor', 'babel.min.js')
+};
 
 // Start server
 const server = http.createServer(function(req, res) {
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store'
-  });
-  res.end(viewerHtml);
+  const urlPath = req.url.split('?')[0];
+
+  if (urlPath === '/' || urlPath === '/index.html') {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    res.end(viewerHtml);
+    return;
+  }
+
+  const vendorPath = VENDOR_FILES[urlPath];
+  if (vendorPath) {
+    fs.readFile(vendorPath, function(err, data) {
+      if (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Could not read ' + urlPath);
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'max-age=3600'
+      });
+      res.end(data);
+    });
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Not found');
 });
 
 server.listen(port, '127.0.0.1', function() {

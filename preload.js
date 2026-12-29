@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   // Receive file content from main process (argv, second-instance, dialog)
@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Trigger native file open dialog
   openFileDialog: () => {
     ipcRenderer.invoke('open-file-dialog');
+  },
+
+  // Resolve a dropped File to its filesystem path (File.path was removed in Electron 32)
+  getPathForFile: (file) => {
+    return webUtils.getPathForFile(file);
   },
 
   // Read a file by path (for drag-and-drop)
