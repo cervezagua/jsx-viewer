@@ -16,7 +16,7 @@ A lightweight `.jsx` file viewer for Windows with syntax highlighting and live c
 
 ### Render Mode
 
-Render mode transpiles your JSX in the browser using Babel and renders it with React 18. It includes:
+Render mode transpiles your JSX (or TSX) in the browser using Babel 8 and renders it with React 19. It includes:
 
 - **Smart stubs** for common components (`Avatar`, `Button`, `LoadingSpinner`, `ErrorMessage`, etc.) that render styled placeholders
 - **Auto-stubs** for any unknown component -- displays a labeled dashed-border box
@@ -57,10 +57,21 @@ Build and run the standalone Electron app:
 ```
 npm install
 npm start           # dev mode
-npm run dist        # build NSIS installer (dist/JSX Viewer Setup 1.0.0.exe)
+npm run dist        # build NSIS installer (dist/JSX Viewer Setup 2.0.0.exe)
 ```
 
 The installer registers `.jsx` file association automatically — double-click any `.jsx` file to open it in the viewer. Uninstall via Add/Remove Programs.
+
+### Updating React / Babel
+
+React 19 no longer ships browser UMD builds, so `vendor/react.bundle.js` is built with esbuild. After bumping `react`, `react-dom` or `@babel/standalone` in `package.json`:
+
+```
+npm install
+npm run vendor      # rebuilds vendor/react.bundle.js and copies babel.min.js
+```
+
+Commit the regenerated `vendor/` files so `viewer.html` keeps working without a build step.
 
 ## Keyboard Shortcuts
 
@@ -78,21 +89,22 @@ jsx-viewer/
   main.js          Electron main process
   preload.js       Secure IPC bridge (contextBridge)
   jsx-view.js      Node.js CLI launcher (zero npm dependencies)
-  vendor/          Offline React 18, ReactDOM, Babel standalone
+  vendor/          Offline React 19 bundle + Babel standalone (generated)
+  scripts/         build-vendor.js: regenerates vendor/ from node_modules
   assets/          App icon
   package.json     Electron + electron-builder config
 ```
 
 ## Requirements
 
-- Node.js 18+ (for development and CLI mode)
+- Node.js 20+ (for development and CLI mode)
 - Any modern browser (for CLI mode only — the desktop app includes its own)
 
 ## How It Works
 
 **Code mode** uses Prism.js (embedded, ~25KB) for JSX syntax highlighting with line numbers.
 
-**Render mode** loads React 18, ReactDOM, and Babel standalone from CDN, transpiles the JSX source, strips `import`/`export` statements, resolves component references via a Proxy that auto-generates placeholder stubs, and renders the result with `ReactDOM.createRoot`.
+**Render mode** loads the vendored React 19 bundle and Babel standalone, transpiles the JSX source (plus TypeScript for `.ts`/`.tsx` files), strips `import`/`export` statements, resolves component references via a Proxy that auto-generates placeholder stubs, and renders the result with `ReactDOM.createRoot`.
 
 **CLI launcher** reads the target file, injects its content as JSON into `viewer.html` via a `<script>` tag, serves it on a random port, and opens the default browser.
 

@@ -594,8 +594,7 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
 </script>
 
 <!-- ===== React + Babel (for Render mode) ===== -->
-<script src="vendor/react.production.min.js"></script>
-<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/react.bundle.js"></script>
 <script src="vendor/babel.min.js"></script>
 
 <!-- INJECTED_CONTENT -->
@@ -626,6 +625,7 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
   let wordWrap = false;
   let currentMode = 'code'; // 'code' or 'render'
   let currentContent = null; // { filename, content }
+  let reactRoot = null;
 
   // ===== Theme =====
   function initTheme() {
@@ -741,8 +741,9 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
     var ext = file.name.split('.').pop().toLowerCase();
     if (!supportedExts.includes(ext)) return;
     // In Electron, use IPC to read by path for full filesystem access
-    if (window.electronAPI && file.path) {
-      window.electronAPI.readFile(file.path).then(function(result) {
+    var filePath = window.electronAPI ? window.electronAPI.getPathForFile(file) : '';
+    if (filePath) {
+      window.electronAPI.readFile(filePath).then(function(result) {
         if (result.error) return;
         renderCode(result.filename, result.content);
       });
@@ -898,8 +899,12 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
     };
   }
 
-  function renderJSX(source) {
+  function renderJSX(source, filename) {
     renderError.style.display = 'none';
+    if (reactRoot) {
+      reactRoot.unmount();
+      reactRoot = null;
+    }
     renderRoot.innerHTML = '';
 
     if (source.length > 10 * 1024 * 1024) {
@@ -910,10 +915,14 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
 
     try {
       // Transpile with Babel
+      // Classic runtime keeps React.createElement calls (Babel 8 defaults to
+      // the automatic runtime, which would emit react/jsx-runtime imports).
+      var isTS = /\.tsx?$/i.test(filename || '');
+      var presets = [['react', { runtime: 'classic' }]];
+      if (isTS) presets.push('typescript');
       var transformed = Babel.transform(source, {
-        presets: ['react'],
-        plugins: [],
-        filename: 'component.jsx'
+        presets: presets,
+        filename: isTS ? 'component.tsx' : 'component.jsx'
       }).code;
 
       // Strip import/export statements for browser execution
@@ -1046,8 +1055,8 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
         onUpdate: function(data) { console.log('onUpdate called:', data); }
       };
 
-      var root = ReactDOM.createRoot(renderRoot);
-      root.render(
+      reactRoot = ReactDOM.createRoot(renderRoot);
+      reactRoot.render(
         h(ErrorBoundary, null,
           h(Component, mockProps)
         )
@@ -1076,7 +1085,7 @@ var _self="undefined"!=typeof window?window:"undefined"!=typeof WorkerGlobalScop
       btnCode.classList.remove('active');
       btnRender.classList.add('active');
       if (currentContent) {
-        renderJSX(currentContent.content);
+        renderJSX(currentContent.content, currentContent.filename);
       }
     }
   }
