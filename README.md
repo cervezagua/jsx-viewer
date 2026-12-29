@@ -60,6 +60,8 @@ npm start           # dev mode
 npm run dist        # build NSIS installer (dist/JSX Viewer Setup 2.0.0.exe)
 ```
 
+Pre-built installers are on the [Releases](https://github.com/cervezagua/jsx-viewer/releases) page. The `Windows build` GitHub Actions workflow builds the installer on every pull request and push to `main` (download it from the run's artifacts). Pushing a `v*` tag, e.g. `git tag v2.0.0 && git push origin v2.0.0`, also attaches the installer to a GitHub release for that tag.
+
 The installer registers `.jsx` file association automatically — double-click any `.jsx` file to open it in the viewer. Uninstall via Add/Remove Programs.
 
 ### Updating React / Babel
